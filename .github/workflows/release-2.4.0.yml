@@ -1,0 +1,31 @@
+name: Publish NDL Lab Trainer v2.4.0
+on:
+  push:
+    branches: [codex/release-v2.4.0]
+    paths: ['release/manifest.json']
+concurrency: ndl-v2.4.0
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'LWJ0604/Manual-simulator' && github.event.created == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Rebuild the two archives from verified public files
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o previous.zip https://github.com/LWJ0604/Manual-simulator/releases/download/V.1.18/Lab-Offline-Trainer-Windows-x64-v1.18.0.zip
+          echo 'a5dd2cfd9c8bcf50785db9d0bd2c84363e101d7d1ef943b528a569a0d6a5549a  previous.zip' | sha256sum -c -
+          python3 release/build.py
+      - name: Check both SHA-256 digests and publish this release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo 'd97b3050359973f8480323b1a37a57c73f0d35345b0664c989c85103af11337d  Lab-Offline-Trainer-Source-v2.4.0.zip' | sha256sum -c -
+          echo 'c789fd924b8f2890bfd8d287e157f099f98924e99adeefe65a6b8f89fa4edbba  Lab-Offline-Trainer-Windows-x64-v2.4.0.zip' | sha256sum -c -
+          gh release create v2.4.0 Lab-Offline-Trainer-Windows-x64-v2.4.0.zip Lab-Offline-Trainer-Source-v2.4.0.zip --target 13a831f72d1cc7dc6f57ec7eff44910d98b9a3bd --title 'NDL Lab Trainer v2.4.0' --notes-file release/notes.md --latest
